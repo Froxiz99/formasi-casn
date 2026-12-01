@@ -17,8 +17,6 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: npm install
-      - run: npx playwright install --with-deps chromium
       - run: node ambil-data.js
         continue-on-error: true
       - name: Pakai data unggahan jika pengambilan gagal
