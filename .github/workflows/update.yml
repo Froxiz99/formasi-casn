@@ -1,7 +1,7 @@
 name: Perbarui data formasi
 on:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
   push:
     paths:
@@ -19,12 +19,19 @@ jobs:
         with: { python-version: '3.12' }
       - name: Ambil data dari SSCASN
         if: github.event_name != 'push'
+        continue-on-error: true
         run: node ambil-data.js
       - name: Pakai data unggahan manual
         if: github.event_name == 'push'
         run: gunzip -c hasil.json.gz > hasil.json
-      - run: python build.py
+      - name: Data belum bisa diambil
+        if: hashFiles('hasil.json') == ''
+        run: echo "::warning::Data SSCASN belum bisa diambil. Website tetap memakai data terakhir."
+      - name: Bangun halaman
+        if: hashFiles('hasil.json') != ''
+        run: python build.py
       - name: Simpan jika ada perubahan
+        if: hashFiles('hasil.json') != ''
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
