@@ -17,11 +17,12 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: node ambil-data.js
-        continue-on-error: true
-      - name: Pakai data unggahan jika pengambilan gagal
-        run: |
-          if [ ! -f hasil.json ] && [ -f hasil.json.gz ]; then gunzip -c hasil.json.gz > hasil.json; fi
+      - name: Ambil data dari SSCASN
+        if: github.event_name != 'push'
+        run: node ambil-data.js
+      - name: Pakai data unggahan manual
+        if: github.event_name == 'push'
+        run: gunzip -c hasil.json.gz > hasil.json
       - run: python build.py
       - name: Simpan jika ada perubahan
         run: |
