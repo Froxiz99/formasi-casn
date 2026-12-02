@@ -1,6 +1,23 @@
 # Website Formasi CPNS 2026 (update otomatis)
 
-Tiap hari, GitHub mengambil data terbaru dari SSCASN, membangun ulang halaman, dan GitHub Pages menampilkannya.
+Tiap hari pukul 05.00 WIB, GitHub mencoba mengambil data terbaru dari SSCASN, membangun ulang halaman, dan GitHub Pages menampilkannya.
+Jika server SSCASN menolak koneksi dari GitHub, workflow otomatis memakai `hasil.json.gz` yang terakhir kamu unggah (lihat peringatan kuning di tab Actions).
+
+## Fitur Peluangku
+Pilih program studi ijazahmu di kotak **Peluangku**. Daftar, statistik, dan kolom **Indeks** hanya memuat formasi yang menerima prodimu.
+Indeks 0-100 adalah peringkat persentil dari *kuota dibagi jumlah prodi yang diterima* di antara formasi yang cocok.
+Ini indeks struktural, bukan peluang lolos, karena data jumlah pelamar belum tersedia di data yang diambil.
+Pilihan prodi, usia, dan provinsi diingat di peramban masing-masing.
+
+## Data pelamar BKN (data/pelamar.csv)
+BKN merilis jumlah pelamar dan submit per instansi secara berkala (mis. lewat Instagram resmi). Salin angkanya ke `data/pelamar.csv`
+dengan kolom `waktu,instansi,pelamar,submit` (waktu format `2026-12-01 09:49`, nama instansi sama dengan di tabel formasi).
+Tambahkan baris baru tiap rilis; yang dipakai adalah baris dengan waktu terbaru per instansi. Lalu jalankan `python build.py`
+(atau unggah file ke GitHub, lalu jalankan workflow). Di kotak Peluangku, pilih apakah tekanan dihitung dari pelamar, submit, atau diabaikan.
+Cek ulang angka sebelum menyalin: total submit di rilis 1 Desember 2026 tidak sama dengan jumlah baris-barisnya.
+
+## Riwayat
+Setiap data berubah, `build.py` menambah satu baris (waktu, jumlah formasi, kuota) ke `data/riwayat.csv`.
 
 ## Pemasangan (sekali saja)
 1. Buat akun di https://github.com, lalu buat repositori baru (mis. `formasi-casn`), **Public**.
@@ -19,7 +36,7 @@ Setelah itu workflow berjalan sendiri tiap hari pukul 05.00 WIB. Kalau data tida
 npm install
 npx playwright install chromium
 node ambil-data.js     # menyimpan hasil.json
-python build.py        # membuat docs/index.html
+python build.py        # membuat docs/index.html (tambahkan --paksa jika hanya template.html yang berubah)
 ```
 `build.py` mencetak ringkasan perubahan, mis. `Formasi: 6403 -> 6500 | Kuota: 90281 -> 91000`.
 

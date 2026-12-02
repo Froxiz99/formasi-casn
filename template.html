@@ -68,17 +68,45 @@ td.n,th.n{text-align:right;font-weight:800;color:var(--acc);font-variant-numeric
 .pg button:disabled{opacity:.4;cursor:default}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
 footer{max-width:1320px;margin:0 auto;padding:4px 20px 32px;color:var(--mute);font-size:13px}
+.me{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 12px 14px;margin-bottom:16px}
+.me h2{margin:0 0 2px}
+.me p{margin:0 0 4px;font-size:12.5px;color:var(--mute)}
+.me .note{margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--pri);border-radius:999px;padding:2px 3px 2px 10px;font-size:12.5px;font-weight:700}
+.chip button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;color:var(--mute)}
+.chip button:hover{background:var(--soft)}
+.chip button:focus-visible{outline:2px solid var(--pri)}
+.idx{display:inline-block;min-width:42px;text-align:center;font-weight:800;border-radius:8px;padding:2px 8px;background:var(--soft);color:var(--pri);font-variant-numeric:tabular-nums}
+.idx.hi{background:var(--pri);color:var(--bg)}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:6px 0 0}
+.sc div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.sc b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.sc span{color:var(--mute);font-size:12px}
 @media (max-width:900px){.layout{grid-template-columns:1fr}aside{position:static}}
 </style>
 </head>
 <body>
 <header class="hero"><div class="in">
 <h1>Cari formasi CPNS 2026 yang cocok untukmu</h1>
-<p>Telusuri formasi Seleksi CASN Nasional 2026 dari seluruh instansi. Atur filter, lihat statistiknya, lalu buka baris untuk membaca persyaratan.</p>
+<p>Telusuri formasi Seleksi CASN Nasional 2026 dari seluruh instansi. Pilih program studi ijazahmu di kotak Peluangku untuk melihat formasi yang menerimanya, lalu buka baris untuk membaca persyaratan.</p>
 <div class="big"><b id="bigN">0</b><span id="bigT"></span></div>
 </div></header>
 <div class="layout">
 <aside>
+<section class="me" aria-labelledby="meH">
+<h2 id="meH">Peluangku</h2>
+<p>Pilih prodi ijazahmu (bisa lebih dari satu). Daftar dan statistik hanya menampilkan formasi yang menerimanya.</p>
+<label for="prIn">Program studi ijazahmu</label>
+<input id="prIn" type="search" list="prList" placeholder="mis. S-1 TEKNIK INFORMATIKA" autocomplete="off">
+<datalist id="prList"></datalist>
+<div class="chips" id="chips"></div>
+<label class="chk"><input id="uo" type="checkbox" checked>Jalur umum saja</label>
+<label for="bs">Tekanan instansi dari data BKN</label>
+<select id="bs"><option value="pelamar">Jumlah pelamar</option><option value="submit">Jumlah submit</option><option value="none">Abaikan</option></select>
+<p class="note" id="meNote" aria-live="polite"></p>
+<p class="note" id="plNote"></p>
+</section>
 <h2>Filter formasi</h2>
 <label for="q">Cari jabatan, lokasi, atau jurusan</label><input id="q" type="search" placeholder="mis. guru, Semarang, informatika">
 <label for="prv">Provinsi</label><select id="prv"></select>
@@ -97,11 +125,12 @@ footer{max-width:1320px;margin:0 auto;padding:4px 20px 32px;color:var(--mute);fo
 <th><button data-s="jab">Jabatan dan instansi</button></th>
 <th><button data-s="lok">Lokasi</button></th><th>Pendidikan</th><th>Jenis formasi</th>
 <th><button data-s="usia">Usia</button></th><th><button data-s="gaji">Penghasilan</button></th><th class="n"><button data-s="n">Kuota</button></th>
+<th><button data-s="peluang" title="Indeks peluang struktural, 0 sampai 100">Indeks</button></th>
 </tr></thead><tbody id="tb"></tbody></table></div>
 <div class="pg"><span id="info"></span><span><button id="prev" type="button">Sebelumnya</button> <button id="next" type="button">Berikutnya</button></span></div>
 </main>
 </div>
-<footer>Provinsi diperkirakan dari nama unit kerja; unit pusat atau yang tidak menyebut daerah masuk “Tidak teridentifikasi”. Sumber data: SSCASN BKN (sscasn.bkn.go.id), diambil /*TANGGAL*/. Situs ini tidak resmi dan bukan bagian dari BKN. Pendaftaran dan informasi terbaru hanya melalui portal resmi SSCASN.</footer>
+<footer>Provinsi diperkirakan dari nama unit kerja; unit pusat atau yang tidak menyebut daerah masuk “Tidak teridentifikasi”. Sumber data: SSCASN BKN (sscasn.bkn.go.id), diambil /*TANGGAL*/. Situs ini tidak resmi dan bukan bagian dari BKN. Indeks Peluangku hanya membandingkan struktur formasi (kuota dibagi jumlah prodi yang diterima) dan, bila data/pelamar.csv terisi, tekanan pelamar per kursi di instansinya, bukan peluang lolos sebenarnya karena belum ada data pelamar per formasi. Pendaftaran dan informasi terbaru hanya melalui portal resmi SSCASN.</footer>
 <script id="d" type="application/json">/*DATA*/</script>
 <script>
 const D=JSON.parse(document.getElementById('d').textContent),R=D.rows;
@@ -112,20 +141,42 @@ const rp=n=>n?(n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+
 const LV=D.gp.map(s=>s.split(' | ').map(x=>x.trim()));
 const levels=[...new Set(LV.flat())].sort();
 const H=R.map(r=>(g('jab',r[4])+' '+g('lok',r[7])+' '+g('ins',r[1])+' '+g('np',r[6])).toLowerCase());
-const S={q:'',ev:'',ins:'',pg:'',fm:'',lv:'',prv:'',gj:'',dis:false,age:'',minq:'',sort:'n',dir:-1,page:0};
+const S={q:'',ev:'',ins:'',pg:'',fm:'',lv:'',prv:'',gj:'',dis:false,age:'',minq:'',pr:[],uo:true,bs:'pelamar',sort:'n',dir:-1,page:0};
 const SIZE=25,COL=['#1270a0','#c9731a','#2f9e7b','#8a5cc2','#d0495f'];
 const fill=(id,key,lab)=>$(id).innerHTML='<option value="">'+lab+'</option>'+D[key].map((v,i)=>'<option value="'+i+'">'+esc(v)+'</option>').join('');
 fill('ins','ins','Semua instansi');fill('fm','fm','Semua jenis formasi');fill('prv','pv','Semua provinsi');
 $('lv').innerHTML='<option value="">Semua jenjang</option>'+levels.map(v=>'<option>'+esc(v)+'</option>').join('');
-let ids=[];
+const PR=D.np.map(s=>s.split('|').map(x=>x.trim()).filter(Boolean)),PS=PR.map(a=>new Set(a));
+const PSET=[...new Set(PR.flat())].sort((a,b)=>a.localeCompare(b,'id')),PMAP=new Map(PSET.map(p=>[p.toUpperCase(),p]));
+const UMUM=D.fm.indexOf('UMUM'),NOP=R.filter(r=>r[6]<0).length;
+$('prList').innerHTML=PSET.map(p=>'<option value="'+esc(p)+'">').join('');
+let ids=[],SC=new Map();
 function filt(){const q=S.q.toLowerCase().split(/\s+/).filter(Boolean),age=+S.age,mq=+S.minq,gj=+S.gj;
 return R.map((r,i)=>i).filter(i=>{const r=R[i];
 if(S.ev!==''&&r[0]!==+S.ev)return false;if(S.ins!==''&&r[1]!==+S.ins)return false;
 if(S.pg!==''&&r[2]!==+S.pg)return false;if(S.prv!==''&&r[13]!==+S.prv)return false;if(gj&&(r[15]||0)<gj*1e6)return false;if(S.fm!==''&&r[3]!==+S.fm)return false;
 if(S.lv&&!(r[5]>=0&&LV[r[5]].includes(S.lv)))return false;
+if(S.pr.length){if(r[6]<0||!S.pr.some(p=>PS[r[6]].has(p)))return false;if(S.uo&&UMUM>=0&&r[3]!==UMUM)return false}
 if(S.dis&&r[11]!==1)return false;if(mq&&r[8]<mq)return false;
 if(age&&(age<r[9]||age>r[10]))return false;
 return q.every(t=>H[i].includes(t))})}
+const KI=new Map();R.forEach(r=>KI.set(r[1],(KI.get(r[1])||0)+r[8]));
+const PL=D.pel||{},BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const fmtW=w=>{const m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(w||'');return m?(+m[3])+' '+BLN[+m[2]-1]+' '+m[1]+' pukul '+m[4]+'.'+m[5]+' WIB':''};
+let PM=new Map(),PMED=1;
+function pressure(){PM=new Map();PMED=1;if(S.bs==='none')return;const k=S.bs==='submit'?1:0,v=[];
+for(const[i,q]of KI){const e=PL[i];if(e&&q>0){const x=(e[k]+1)/q;PM.set(i,x);v.push(x)}}
+v.sort((a,b)=>a-b);if(v.length)PMED=v[v.length>>1]}
+const tek=r=>S.bs==='none'?1:(PM.get(r[1])??PMED);
+const base=r=>r[8]/Math.max(1,PR[r[6]].length),per=r=>base(r)/tek(r);
+function score(){SC=new Map();if(!S.pr.length||!ids.length)return;pressure();
+const v=ids.map(i=>per(R[i])).sort((a,b)=>a-b),n=v.length;
+const bound=(x,eq)=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;(eq?v[m]<=x:v[m]<x)?lo=m+1:hi=m}return lo};
+ids.forEach(i=>{const r=R[i];SC.set(r,Math.round((bound(per(r),false)+bound(per(r),true))/2/n*100))})}
+const idxCell=r=>{if(!S.pr.length)return'–';const s=SC.get(r)||0;return'<span class="idx'+(s>=75?' hi':'')+'" title="Kuota per prodi: '+base(r).toLocaleString('id-ID',{maximumFractionDigits:2})+'">'+s+'</span>'};
+const breakdown=r=>{const n=PR[r[6]].length;return'<h4>Indeks peluang struktural</h4><div class="sc"><div><b>'+(SC.get(r)||0)+'</b><span>indeks (0–100)</span></div><div><b>'+nf(r[8])+'</b><span>kuota formasi</span></div><div><b>'+nf(n)+'</b><span>prodi yang diterima</span></div><div><b>'+base(r).toLocaleString('id-ID',{maximumFractionDigits:2})+'</b><span>kuota per prodi</span></div>'+instTiles(r)+'</div>'};
+const instTiles=r=>{const e=PL[r[1]],q=KI.get(r[1]);if(!e||!q)return'';const f=x=>x.toLocaleString('id-ID',{maximumFractionDigits:1});
+return'<div><b>'+nf(e[0])+'</b><span>pelamar instansi ('+nf(q)+' kursi)</span></div><div><b>'+f(e[0]/q)+'</b><span>pelamar per kursi instansi</span></div><div><b>'+f(e[1]/q)+'</b><span>submit per kursi instansi</span></div>'};
 function tally(fn){const m=new Map();ids.forEach(i=>{const r=R[i];fn(r).forEach(k=>m.set(k,(m.get(k)||0)+r[8]))});return[...m].sort((a,b)=>b[1]-a[1])}
 function bars(title,e,n){const t=e.slice(0,n),mx=t.length?t[0][1]:1;
 return'<div class="panel"><h3>'+title+'</h3>'+(t.length?t.map(([k,v])=>'<div class="bar"><i title="'+esc(k)+'">'+esc(k)+'</i><u><s style="width:'+(v/mx*100)+'%"></s></u><em>'+nf(v)+'</em></div>').join(''):'<div class="empty">Tidak ada data</div>')+'</div>'}
@@ -141,31 +192,49 @@ $('panels').innerHTML=bars('Kuota per instansi',tally(r=>[g('ins',r[1])]),8)+don
 +bars('Kuota per provinsi',tally(r=>[g('pv',r[13])]),10)
 +bars('Jabatan dengan kuota terbanyak',tally(r=>[g('jab',r[4])]),8)}
 function sorted(){const k=S.sort,d=S.dir;
-const v={n:r=>r[8],usia:r=>r[9],gaji:r=>r[15]||0,jab:r=>g('jab',r[4]),lok:r=>g('lok',r[7])}[k];
+const v={peluang:r=>SC.get(r)||0,n:r=>r[8],usia:r=>r[9],gaji:r=>r[15]||0,jab:r=>g('jab',r[4]),lok:r=>g('lok',r[7])}[k];
 return ids.slice().sort((a,b)=>{const x=v(R[a]),y=v(R[b]);return(typeof x==='string'?x.localeCompare(y,'id'):x-y)*d})}
 function table(){const all=sorted(),pages=Math.max(1,Math.ceil(all.length/SIZE));
 S.page=Math.min(S.page,pages-1);const from=S.page*SIZE,sl=all.slice(from,from+SIZE);
 $('tb').innerHTML=sl.length?sl.map(i=>{const r=R[i];
-return'<tr data-i="'+i+'" tabindex="0"><td><b>'+esc(g('jab',r[4]))+'</b><small>'+esc(g('ins',r[1]))+'</small></td><td>'+esc(g('pv',r[13]))+'<small title="'+esc(g('lok',r[7]))+'">'+esc(g('lok',r[7]).split(' | ').slice(-2).join(' › '))+'</small></td><td>'+esc(r[5]>=0?LV[r[5]].join(', '):'–')+'</td><td>'+esc(g('fm',r[3]))+'</td><td>'+(r[9]>0||r[10]<99?r[9]+'–'+r[10]+' th':'–')+'</td><td>'+rp(r[14])+' – '+rp(r[15])+'</td><td class="n">'+nf(r[8])+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Tidak ada formasi yang cocok. Longgarkan filter atau klik “Atur ulang filter”.</td></tr>';
+return'<tr data-i="'+i+'" tabindex="0"><td><b>'+esc(g('jab',r[4]))+'</b><small>'+esc(g('ins',r[1]))+'</small></td><td>'+esc(g('pv',r[13]))+'<small title="'+esc(g('lok',r[7]))+'">'+esc(g('lok',r[7]).split(' | ').slice(-2).join(' › '))+'</small></td><td>'+esc(r[5]>=0?LV[r[5]].join(', '):'–')+'</td><td>'+esc(g('fm',r[3]))+'</td><td>'+(r[9]>0||r[10]<99?r[9]+'–'+r[10]+' th':'–')+'</td><td>'+rp(r[14])+' – '+rp(r[15])+'</td><td class="n">'+nf(r[8])+'</td><td>'+idxCell(r)+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">Tidak ada formasi yang cocok. Longgarkan filter atau klik “Atur ulang filter”.</td></tr>';
 $('info').textContent=all.length?'Menampilkan '+nf(from+1)+'–'+nf(from+sl.length)+' dari '+nf(all.length)+' formasi':'0 formasi';
 $('prev').disabled=S.page===0;$('next').disabled=S.page>=pages-1}
 function detail(i){const r=R[i],rq=D.req[r[12]]||[];
-return'<td colspan="7"><div>'+(r[11]===1?'<span class="tag">Terbuka untuk disabilitas</span>':'')+'</div>'
+return'<td colspan="8"><div>'+(r[11]===1?'<span class="tag">Terbuka untuk disabilitas</span>':'')+'</div>'+(S.pr.length?breakdown(r):'')
 +(r[6]>=0?'<h4>Kualifikasi pendidikan</h4><div>'+esc(g('np',r[6]))+'</div>':'')
 +'<h4>Rentang penghasilan menurut data SSCASN</h4><div>'+rp(r[14])+' – '+rp(r[15])+'</div>'+(r[16]>=0?'<h4>Uraian tugas</h4><div>'+esc(D.jd[r[16]])+'</div>':'')+'<h4>Persyaratan dokumen</h4>'+(rq.length?'<ul>'+rq.map(([t,m])=>'<li><span class="tag">'+(m?'Wajib':'Opsional')+'</span>'+esc(D.t[t])+'</li>').join('')+'</ul>':'<div>Tidak ada data persyaratan.</div>')+'</td>'}
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
 const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('dt')){nx.remove();return}
 const d=document.createElement('tr');d.className='dt';d.innerHTML=detail(+tr.dataset.i);tr.after(d)});
 $('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-i]'))e.target.click()});
-function run(){ids=filt();stats();table()}
-['q','ins','prv','fm','lv','age','minq','gj'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;S.page=0;run()}));
+function chips(){$('chips').innerHTML=S.pr.map((p,j)=>'<span class="chip">'+esc(p)+'<button type="button" data-x="'+j+'" aria-label="Hapus '+esc(p)+'">×</button></span>').join('');
+$('plNote').textContent=D.pelw?'Data pelamar resmi BKN per '+fmtW(D.pelw)+'. Angka dirilis berkala dan hanya per instansi, bukan real time.':'Data pelamar belum diisi (data/pelamar.csv), jadi indeks hanya memakai kuota dan jumlah prodi.';
+$('meNote').textContent=S.pr.length?'Indeks 0–100 membandingkan kuota per prodi yang diterima antar formasi yang cocok denganmu: makin tinggi, makin sedikit prodi yang berebut kursi. Isi juga usia dan provinsi di bawah.':'Belum ada prodi dipilih, jadi semua formasi ditampilkan. '+nf(NOP)+' formasi tanpa data jurusan tidak ikut dicocokkan.'}
+const save=()=>{try{localStorage.setItem('peluangku',JSON.stringify({pr:S.pr,uo:S.uo,bs:S.bs,age:S.age,prv:S.prv}))}catch(e){}};
+function setPr(){if(S.pr.length&&S.sort!=='peluang'){S.sort='peluang';S.dir=-1}if(!S.pr.length&&S.sort==='peluang'){S.sort='n';S.dir=-1}S.page=0;chips();save();run()}
+function addPr(){const raw=$('prIn').value.trim();if(!raw)return;const p=PMAP.get(raw.toUpperCase());
+if(!p){$('meNote').textContent='Prodi “'+raw+'” tidak ditemukan. Pilih salah satu dari saran, misalnya S-1 TEKNIK INFORMATIKA.';return}
+if(!S.pr.includes(p))S.pr.push(p);$('prIn').value='';setPr()}
+function run(){ids=filt();score();stats();table()}
+$('prIn').addEventListener('change',addPr);
+$('prIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPr()}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;S.pr.splice(+b.dataset.x,1);setPr()});
+$('uo').addEventListener('change',e=>{S.uo=e.target.checked;S.page=0;save();run()});
+$('bs').addEventListener('change',e=>{S.bs=e.target.value;S.page=0;save();run()});
+['q','ins','prv','fm','lv','age','minq','gj'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;S.page=0;if(k==='age'||k==='prv')save();run()}));
 $('dis').addEventListener('change',e=>{S.dis=e.target.checked;S.page=0;run()});
-$('rst').onclick=()=>{Object.assign(S,{q:'',ev:'',ins:'',pg:'',fm:'',lv:'',prv:'',gj:'',dis:false,age:'',minq:'',page:0});
+$('rst').onclick=()=>{Object.assign(S,{q:'',ev:'',ins:'',pg:'',fm:'',lv:'',prv:'',gj:'',dis:false,age:'',minq:'',pr:[],uo:true,bs:'pelamar',sort:'n',dir:-1,page:0});$('uo').checked=true;$('bs').value='pelamar';$('prIn').value='';chips();save();
 ['q','ins','prv','fm','lv','age','minq','gj'].forEach(k=>$(k).value='');$('dis').checked=false;run()};
-document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{const k=b.dataset.s;S.dir=S.sort===k?-S.dir:(k==='n'?-1:1);S.sort=k;S.page=0;table()});
+document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{const k=b.dataset.s;S.dir=S.sort===k?-S.dir:(k==='n'||k==='peluang'?-1:1);S.sort=k;S.page=0;table()});
 $('prev').onclick=()=>{S.page--;table();$('tb').scrollIntoView({block:'start'})};
 $('next').onclick=()=>{S.page++;table();$('tb').scrollIntoView({block:'start'})};
-run();
+try{const v=JSON.parse(localStorage.getItem('peluangku')||'null');
+if(v){S.pr=(v.pr||[]).filter(p=>PSET.includes(p));S.uo=v.uo!==false;$('uo').checked=S.uo;if(['pelamar','submit','none'].includes(v.bs)){S.bs=v.bs;$('bs').value=v.bs}
+if(v.age&&+v.age>=15&&+v.age<=70){S.age=String(+v.age);$('age').value=S.age}
+if(v.prv!==undefined&&v.prv!==''&&D.pv[+v.prv]!==undefined){S.prv=String(v.prv);$('prv').value=S.prv}
+if(S.pr.length){S.sort='peluang';S.dir=-1}}}catch(e){}
+chips();run();
 </script>
 </body>
 </html>
