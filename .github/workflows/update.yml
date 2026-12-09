@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'hasil.json.gz'
+      - 'data/pelamar.csv'
+      - 'template.html'
 permissions:
   contents: write
 jobs:
@@ -21,5 +23,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/index.html
-          git diff --cached --quiet || (git commit -m "Perbarui data formasi" && git push)
+          git add docs/index.html data/riwayat.csv
+          git diff --cached --quiet || (git commit -m "Perbarui data formasi" && git pull --rebase && git push)
